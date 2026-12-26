@@ -1,0 +1,54 @@
+# ===== 后端 (backend/) =====
+# target/ 不带前导斜杠，任意层级都匹配（backend/target/ 也能忽略）
+target/
+*.class
+*.jar
+*.war
+
+# 本地数据库账号密码配置，不进仓库（示例文件 application-local.example.yml 保留）
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-*.local.yml
+
+# ===== 前端 (frontend/) =====
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+frontend/.turbo/
+frontend/.cache/
+frontend/eslint.config.js.timestamp*
+frontend/*.log
+frontend/pnpm-debug.log*
+frontend/yarn-error.log*
+
+# ===== IDE =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+.settings/
+
+# ===== 构建与发布目录 =====
+bin-debug/
+bin-release/
+[Oo]bj/
+[Bb]in/
+
+# ===== 日志 =====
+# 只忽略根级日志目录，避免误伤 src 下同名的源码目录
+/logs/
+# 后端运行时产生的日志目录（logback.xml 的 logs/）
+backend/logs/
+*.log
+
+# ===== 可执行文件 =====
+*.swf
+*.air
+*.ipa
+*.apk
+
+# ===== 系统 =====
+.DS_Store
+Thumbs.db

@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+
+spring:
+  application:
+    name: Library
+
+  profiles:
+    active: local
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/library_seat_booking?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      # 连接池最大连接数（官方默认 10，此处按业务量调大）
+      maximum-pool-size: 20
+
+mybatis-plus:
+  # XML 映射文件位置
+  mapper-locations: classpath*:/mapper/**/*.xml
+  # 别名包，XML 中可直接使用实体类简名
+  type-aliases-package: com.lib.entity
+  configuration:
+    call-setters-on-nulls: true
+    # 日志实现：把 SQL 打到控制台，便于本地开发调试
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 日志目录（logback.xml 通过 lib.log.dir 读取）
+# 相对路径以进程工作目录为基准：用 IDEA 启动就是 backend/logs/，用 jar 启动则是运行 jar 的目录
+# 也可以用启动参数覆盖：java -DLOG_PATH=D:/logs/library -jar library.jar
+lib:
+  log:
+    dir: logs
+
+# 打印 Mapper 层的 SQL 与参数
+logging:
+  level:
+    com.lib.mapper: debug

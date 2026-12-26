@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  日志配置（三路输出）：
+    1. STDOUT      控制台，保留原来的开发调试体验
+    2. APP_FILE    全量业务日志（INFO 及以上），写入 logs/ 目录
+    3. ERROR_FILE  只收 ERROR 级别（含异常堆栈），写入 logs/ 目录，方便直接翻错误
+
+  注意：文件名必须是 logback-spring.xml。
+  Spring Boot 只在 logback-spring.xml 里解析 <springProperty> / <springProfile>，
+  写成 logback.xml 会报 "Ignoring unknown property [springProperty]"，
+  变量取不到值，日志会落到 LOG_DIR_IS_UNDEFINED 目录里。
+
+  日志目录覆盖优先级（从高到低）：
+    1. 启动参数：java -DLOG_PATH=D:/logs/library -jar library.jar
+    2. 配置文件：application.yml 的 lib.log.dir
+    3. 默认值：logs（相对进程工作目录，IDEA 里跑就是 backend/logs/）
+-->
+<configuration>
+    <!-- 应用名，用于日志文件名；取自 application.yml 的 spring.application.name -->
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="Library"/>
+    <!-- 日志根目录：优先取系统属性 LOG_PATH，没有再用 application.yml 的 lib.log.dir -->
+    <springProperty scope="context" name="LOG_DIR" source="lib.log.dir" defaultValue="logs"/>
+
+    <property name="LOG_HOME" value="${LOG_PATH:-${LOG_DIR}}"/>
+    <property name="APP_LOG_FILE" value="${LOG_HOME}/${APP_NAME}-app.log"/>
+    <property name="ERROR_LOG_FILE" value="${LOG_HOME}/${APP_NAME}-error.log"/>
+    <property name="ARCHIVE_DIR" value="${LOG_HOME}/archive"/>
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"/>
+
+    <!--控制台输出-->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <!--格式化输出：%d表示日期，%thread表示线程名，%-5level表示级别从左显示5个字符宽度，%logger显示日志记录器的名称，%msg表示日志消息，%n表示换行符-->
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!--系统文件输出：全量业务日志，logs/Library-app.log-->
+    <appender name="APP_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <!-- 当前正在写入的文件 -->
+        <file>${APP_LOG_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--滚动归档：logs/archive/Library-app-日期-序号.log.gz，%i表示序号-->
+            <fileNamePattern>${ARCHIVE_DIR}/${APP_NAME}-app-%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <!--最多保留的历史日志文件数量-->
+            <maxHistory>30</maxHistory>
+            <!--最大文件大小，超过这个大小会触发滚动到新文件-->
+            <maxFileSize>20MB</maxFileSize>
+            <!--所有归档文件总大小上限-->
+            <totalSizeCap>2GB</totalSizeCap>
+        </rollingPolicy>
+
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!--错误日志输出：只收 ERROR 级别（含异常堆栈），logs/Library-error.log-->
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${ERROR_LOG_FILE}</file>
+        <!--只放行 ERROR，其余级别一律拦掉-->
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${ARCHIVE_DIR}/${APP_NAME}-error-%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <maxHistory>90</maxHistory>
+            <maxFileSize>20MB</maxFileSize>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!--日志输出级别-->
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+        <appender-ref ref="APP_FILE"/>
+        <appender-ref ref="ERROR_FILE"/>
+    </root>
+
+    <!-- Mapper 层的 SQL 与参数只进控制台，避免污染日志文件 -->
+    <logger name="com.lib.mapper" level="DEBUG" additivity="false">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <!-- 第三方组件降噪 -->
+    <logger name="org.springframework" level="WARN"/>
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+</configuration>
